@@ -1,0 +1,1 @@
+New Liquid design, a glass orb counter you can tap or turn, swipe between adhkar, offline reading, and Android 16 support.

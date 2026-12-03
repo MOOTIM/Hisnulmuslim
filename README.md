@@ -63,7 +63,11 @@ Audio files are served over plain `http`, so `res/xml/network_security_config.xm
 
 **GitHub:** the workflow in `.github/workflows/build.yml` builds the debug and release APKs on every push and attaches them to the run as a downloadable artifact. If a build fails, the compiler errors are shown in the run's annotations.
 
-The release build is signed with the debug key so it installs directly. Set up your own signing key before publishing to Google Play.
+Without an upload key, the release build is signed with the debug key so it installs directly for testing. Never upload that build to Google Play.
+
+## Publishing
+
+See [PUBLISHING.md](PUBLISHING.md) for the upload key, GitHub secrets and the Play Console checklist. The privacy policy is [PRIVACY.md](PRIVACY.md), and the store listing text (English and Arabic) is in `store/`.
 
 ## Project layout
 

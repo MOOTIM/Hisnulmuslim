@@ -1,19 +1,53 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+/*
+ * Release signing (the Google Play "upload key").
+ *
+ * The key is never stored in this repository. It is read from, in order:
+ *  1. environment variables (used by the GitHub workflow, filled from repository secrets):
+ *       HISN_KEYSTORE_PATH, HISN_KEYSTORE_PASSWORD, HISN_KEY_ALIAS, HISN_KEY_PASSWORD
+ *  2. a local, git-ignored `keystore.properties` file in the project root with
+ *       storeFile, storePassword, keyAlias, keyPassword
+ * If neither is present, release builds fall back to the debug key so they still install
+ * for testing. Such a build must NOT be uploaded to Google Play.
+ */
+val localSigning = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun signingValue(env: String, prop: String): String? =
+    System.getenv(env)?.takeIf { it.isNotBlank() } ?: localSigning.getProperty(prop)?.takeIf { it.isNotBlank() }
+
+val uploadStoreFile = signingValue("HISN_KEYSTORE_PATH", "storeFile")
+val hasUploadKey = uploadStoreFile != null && file(uploadStoreFile).exists()
+
 android {
     namespace = "com.hisnulmuslim.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.hisnulmuslim.app"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 2
-        versionName = "2.0.0"
+        targetSdk = 36
+        versionCode = 3
+        versionName = "2.1.0"
+    }
+
+    signingConfigs {
+        if (hasUploadKey) {
+            create("upload") {
+                storeFile = file(uploadStoreFile!!)
+                storePassword = signingValue("HISN_KEYSTORE_PASSWORD", "storePassword")
+                keyAlias = signingValue("HISN_KEY_ALIAS", "keyAlias")
+                keyPassword = signingValue("HISN_KEY_PASSWORD", "keyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -24,9 +58,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Signed with the debug key so the release APK installs straight away.
-            // Replace with your own signing config before publishing to Google Play.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasUploadKey) signingConfigs.getByName("upload") else signingConfigs.getByName("debug")
         }
     }
 

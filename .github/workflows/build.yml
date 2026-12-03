@@ -1,4 +1,4 @@
-name: Build APK
+name: Build APK and App Bundle
 
 on:
   push:
@@ -7,6 +7,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # "true" once the four UPLOAD_* repository secrets exist (see PUBLISHING.md).
+      HAS_UPLOAD_KEY: ${{ secrets.UPLOAD_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -17,11 +20,27 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build debug and release APKs
+      - name: Prepare upload key
+        if: env.HAS_UPLOAD_KEY == 'true'
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          echo "$UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "HISN_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+
+      - name: Warn when no upload key is configured
+        if: env.HAS_UPLOAD_KEY != 'true'
+        run: echo "::warning title=Not signed for Google Play::No upload key secrets found, so the release build is signed with the debug key. Do not upload it to Google Play. See PUBLISHING.md."
+
+      - name: Build APKs and App Bundle
+        env:
+          HISN_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          HISN_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          HISN_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           set -o pipefail
-          ./gradlew assembleDebug assembleRelease --stacktrace --console=plain 2>&1 | tee build.log
+          ./gradlew assembleDebug assembleRelease bundleRelease --stacktrace --console=plain 2>&1 | tee build.log
 
       # Puts the actual compiler errors into the run's annotations, so a failure is readable
       # at a glance (and over the API) without downloading the full log.
@@ -35,7 +54,16 @@ jobs:
           msg=$(sed 's/%/%25/g' errors.txt | awk '{printf "%s%%0A", $0}')
           echo "::error title=Build failed::${msg}"
 
+      - name: Remove the decoded key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+
       - uses: actions/upload-artifact@v4
         with:
           name: Hisnulmuslim-apk
           path: app/build/outputs/apk/**/*.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hisnulmuslim-play-bundle
+          path: app/build/outputs/bundle/release/*.aab
