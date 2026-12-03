@@ -10,12 +10,17 @@ enum class ContentLanguage(val code: String, val label: String) {
     }
 }
 
+enum class ThemeMode { SYSTEM, DARK, LIGHT }
+
 /** One chapter (bab) of the book, from the index file. */
 data class Chapter(
     val id: Int,
     val title: String,
     val audioUrl: String,
-)
+) {
+    /** Lower-cased once at parse time so searching 130+ rows never allocates. */
+    val searchKey: String = title.lowercase()
+}
 
 /** A single remembrance / supplication inside a chapter. */
 data class Dhikr(
@@ -33,6 +38,9 @@ data class ChapterContent(
     val title: String,
     val items: List<Dhikr>,
 )
+
+/** How many chapters are saved on the device for offline reading. */
+data class OfflineProgress(val done: Int = 0, val total: Int = 0)
 
 /** Simple loading state shared by the screens. */
 sealed interface Load<out T> {

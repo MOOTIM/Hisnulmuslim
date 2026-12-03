@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand">#0B6E4F</color>
-    <color name="window_bg">#F6FBF6</color>
+    <!-- Launcher icon background and the dark window/splash colour (avoids a white flash on cold start). -->
+    <color name="brand">#07141C</color>
+    <color name="window_bg">#060A0F</color>
 </resources>

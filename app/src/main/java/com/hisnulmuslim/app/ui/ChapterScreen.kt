@@ -2,10 +2,8 @@ package com.hisnulmuslim.app.ui
 
 import android.content.Context
 import android.content.Intent
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,27 +21,22 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Verified
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -58,9 +50,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -78,18 +69,30 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hisnulmuslim.app.data.AudioController
 import com.hisnulmuslim.app.data.Dhikr
 import com.hisnulmuslim.app.data.Load
+import com.hisnulmuslim.app.ui.theme.Fx
+import com.hisnulmuslim.app.ui.theme.Mono
 import com.hisnulmuslim.app.ui.theme.arabicTextStyle
 import kotlinx.coroutines.launch
 
+/** Haptics shared by the list dials and the focus dial. */
+fun HapticFeedback.forCount(result: CountResult) {
+    when (result) {
+        CountResult.STEP -> performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        CountResult.COMPLETED -> performHapticFeedback(HapticFeedbackType.LongPress)
+        CountResult.NONE -> Unit
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChapterScreen(vm: AppViewModel, chapterId: Int, onBack: () -> Unit) {
+fun ChapterScreen(vm: AppViewModel, chapterId: Int, onBack: () -> Unit, onFocus: (index: Int) -> Unit) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val chapters by vm.chapters.collectAsStateWithLifecycle()
     val content by vm.chapter.collectAsStateWithLifecycle()
     val counts by vm.counts.collectAsStateWithLifecycle()
     val audio by vm.audio.state.collectAsStateWithLifecycle()
     val labels = remember(settings.language) { Labels(settings.language) }
+    val fx = Fx.colors
 
     LaunchedEffect(chapterId, settings.language) { vm.openChapter(chapterId) }
     DisposableEffect(Unit) { onDispose { vm.audio.stop() } }
@@ -107,6 +110,7 @@ fun ChapterScreen(vm: AppViewModel, chapterId: Int, onBack: () -> Unit) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(
+        containerColor = Color.Transparent,
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
@@ -117,19 +121,20 @@ fun ChapterScreen(vm: AppViewModel, chapterId: Int, onBack: () -> Unit) {
                 },
                 actions = {
                     meta?.audioUrl?.takeIf { it.isNotBlank() }?.let { url ->
-                        AudioButton(audio, url, labels) { vm.audio.toggle(url) }
+                        AudioButton(if (audio.url == url) audio else IdleAudio, url, labels) { vm.audio.toggle(url) }
                     }
                     IconButton(onClick = { vm.toggleFavorite(chapterId) }) {
                         Icon(
                             if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                             contentDescription = labels.favorite,
-                            tint = if (isFavorite) MaterialTheme.colorScheme.tertiary else LocalContentColor.current,
+                            tint = if (isFavorite) fx.gold else LocalContentColor.current,
                         )
                     }
                 },
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = fx.glassStrong,
                 ),
             )
         },
@@ -138,41 +143,41 @@ fun ChapterScreen(vm: AppViewModel, chapterId: Int, onBack: () -> Unit) {
         when {
             ready != null -> {
                 val items = ready.items
-                val done = items.count { (counts[it.id] ?: 0) >= it.repeat }
+                val flags = items.map { (counts[it.id] ?: 0) >= it.repeat }
                 LazyColumn(
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxSize().padding(padding),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = padding.calculateTopPadding() + 8.dp,
+                        bottom = padding.calculateBottomPadding() + 40.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.fillMaxSize(),
                 ) {
-                    item(key = "progress") {
-                        ProgressHeader(done, items.size, labels) { vm.resetCounts() }
+                    item(key = "progress", contentType = "progress") {
+                        ProgressCard(flags, labels) { vm.resetCounts() }
                     }
-                    itemsIndexed(items, key = { _, d -> d.id }) { index, dhikr ->
+                    itemsIndexed(items, key = { _, d -> d.id }, contentType = { _, _ -> "dhikr" }) { index, dhikr ->
                         DhikrCard(
                             number = index + 1,
                             dhikr = dhikr,
                             count = counts[dhikr.id] ?: 0,
                             arabicScale = settings.arabicScale,
                             showTranslation = settings.showTranslation,
-                            audio = audio,
+                            audio = if (audio.url == dhikr.audioUrl) audio else IdleAudio,
                             labels = labels,
-                            onCount = {
-                                when (vm.count(dhikr)) {
-                                    CountResult.STEP -> haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    CountResult.COMPLETED -> haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    CountResult.NONE -> Unit
-                                }
-                            },
+                            onTick = { haptics.forCount(vm.count(dhikr)) },
                             onPlay = { vm.audio.toggle(dhikr.audioUrl) },
                             onCopy = {
                                 clipboard.setText(AnnotatedString(shareTextFor(dhikr, title)))
                                 scope.launch { snackbar.showSnackbar(labels.copied) }
                             },
                             onShare = { shareText(context, shareTextFor(dhikr, title)) },
+                            onFocus = { onFocus(index) },
                         )
                     }
-                    if (items.isNotEmpty() && done == items.size) {
-                        item(key = "done") { CompletionCard(labels) }
+                    if (items.isNotEmpty() && flags.all { it }) {
+                        item(key = "done", contentType = "done") { CompletionCard(labels) }
                     }
                 }
             }
@@ -183,33 +188,45 @@ fun ChapterScreen(vm: AppViewModel, chapterId: Int, onBack: () -> Unit) {
 }
 
 @Composable
-private fun ProgressHeader(done: Int, total: Int, labels: Labels, onReset: () -> Unit) {
-    val progress by animateFloatAsState(if (total == 0) 0f else done.toFloat() / total, label = "progress")
-    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(40.dp)) {
-                Text(labels.progress(done, total), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                if (done > 0) {
-                    TextButton(onClick = onReset) {
-                        Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(labels.reset)
-                    }
+private fun ProgressCard(flags: List<Boolean>, labels: Labels, onReset: () -> Unit) {
+    val fx = Fx.colors
+    val done = flags.count { it }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .glass(RoundedCornerShape(24.dp))
+            .padding(start = 18.dp, end = 10.dp, top = 12.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    labels.session,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = fx.neon,
+                    letterSpacing = labels.tracking,
+                )
+                Text(
+                    labels.progress(done, flags.size),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontFamily = Mono,
+                )
+            }
+            if (done > 0) {
+                TextButton(onClick = onReset) {
+                    Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(labels.reset)
                 }
             }
-            LinearProgressIndicator(
-                progress = { progress },
-                strokeCap = StrokeCap.Round,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                modifier = Modifier.fillMaxWidth().padding(end = 8.dp).height(8.dp),
-            )
-            Text(
-                labels.tapHint,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 10.dp),
-            )
         }
+        SegmentedBar(flags, Modifier.padding(end = 8.dp))
+        Text(
+            labels.tapHint,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(end = 8.dp),
+        )
     }
 }
 
@@ -222,123 +239,110 @@ private fun DhikrCard(
     showTranslation: Boolean,
     audio: AudioController.State,
     labels: Labels,
-    onCount: () -> Unit,
+    onTick: () -> Unit,
     onPlay: () -> Unit,
     onCopy: () -> Unit,
     onShare: () -> Unit,
+    onFocus: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
+    val fx = Fx.colors
     val done = count >= dhikr.repeat
-    val container by animateColorAsState(
-        if (done) cs.primaryContainer.copy(alpha = 0.55f) else cs.surfaceContainerLow,
-        label = "card",
-    )
 
-    Card(
-        onClick = onCount,
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = container),
-        modifier = Modifier.fillMaxWidth(),
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .glass(RoundedCornerShape(28.dp), tint = if (done) fx.gold else null)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(30.dp).clip(CircleShape).background(cs.secondaryContainer),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("$number", style = MaterialTheme.typography.labelMedium, color = cs.onSecondaryContainer, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.weight(1f))
-                if (dhikr.repeat > 1) {
-                    Surface(shape = CircleShape, color = cs.tertiaryContainer) {
-                        Text(
-                            labels.times(dhikr.repeat),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = cs.onTertiaryContainer,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                        )
-                    }
-                }
-            }
-
-            if (dhikr.arabic.isNotBlank()) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    Text(
-                        dhikr.arabic,
-                        style = arabicTextStyle(arabicScale),
-                        color = cs.onSurface,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-
-            if (dhikr.instruction.isNotBlank() && dhikr.instruction != dhikr.translation && dhikr.instruction != dhikr.arabic) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                number.toString().padStart(2, '0'),
+                fontFamily = Mono,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                color = fx.neon,
+                modifier = Modifier
+                    .background(fx.neon.copy(alpha = 0.10f), CircleShape)
+                    .border(1.dp, fx.neon.copy(alpha = 0.45f), CircleShape)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+            Spacer(Modifier.weight(1f))
+            if (dhikr.repeat > 1) {
                 Text(
-                    dhikr.instruction,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontStyle = FontStyle.Italic,
-                    color = cs.onSurfaceVariant,
+                    labels.times(dhikr.repeat),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontFamily = Mono,
+                    color = fx.gold,
+                    modifier = Modifier
+                        .border(1.dp, fx.gold.copy(alpha = 0.6f), CircleShape)
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
                 )
             }
+        }
 
-            if (showTranslation && dhikr.translation.isNotBlank() && dhikr.translation != dhikr.arabic) {
-                HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
-                Text(dhikr.translation, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 26.sp))
-            }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Counter(count, dhikr.repeat, onCount)
-                Spacer(Modifier.weight(1f))
-                if (dhikr.audioUrl.isNotBlank()) AudioButton(audio, dhikr.audioUrl, labels, onPlay)
-                IconButton(onClick = onCopy) { Icon(Icons.Rounded.ContentCopy, labels.copy) }
-                IconButton(onClick = onShare) { Icon(Icons.Rounded.Share, labels.share) }
+        if (dhikr.arabic.isNotBlank()) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Text(
+                    dhikr.arabic,
+                    style = arabicTextStyle(arabicScale),
+                    color = cs.onSurface,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
-    }
-}
 
-/** Circular tasbih counter: the ring fills with each tap and turns into a check when complete. */
-@Composable
-private fun Counter(count: Int, repeat: Int, onClick: () -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    val done = count >= repeat
-    val progress by animateFloatAsState(count.toFloat() / repeat, label = "counter")
-    val bg by animateColorAsState(if (done) cs.primary else cs.surfaceContainerHighest, label = "counterBg")
-    Box(
-        Modifier.size(54.dp).clip(CircleShape).background(bg).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (done) {
-            Icon(Icons.Rounded.Check, contentDescription = null, tint = cs.onPrimary)
-        } else {
-            CircularProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxSize().padding(3.dp),
-                color = cs.primary,
-                trackColor = Color.Transparent,
-                strokeWidth = 3.dp,
-                strokeCap = StrokeCap.Round,
+        if (dhikr.instruction.isNotBlank() && dhikr.instruction != dhikr.translation && dhikr.instruction != dhikr.arabic) {
+            Text(
+                dhikr.instruction,
+                style = MaterialTheme.typography.bodyMedium,
+                fontStyle = FontStyle.Italic,
+                color = cs.onSurfaceVariant,
             )
-            Text("$count/$repeat", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+        }
+
+        if (showTranslation && dhikr.translation.isNotBlank() && dhikr.translation != dhikr.arabic) {
+            HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.7f))
+            Text(dhikr.translation, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 26.sp))
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            DialCounter(count = count, total = dhikr.repeat, diameter = 92.dp, onTick = onTick)
+            Spacer(Modifier.weight(1f))
+            if (dhikr.audioUrl.isNotBlank()) AudioButton(audio, dhikr.audioUrl, labels, Modifier.size(40.dp), onPlay)
+            IconButton(onClick = onCopy, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Rounded.ContentCopy, labels.copy, modifier = Modifier.size(20.dp))
+            }
+            IconButton(onClick = onShare, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Rounded.Share, labels.share, modifier = Modifier.size(20.dp))
+            }
+            IconButton(onClick = onFocus, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Rounded.Fullscreen, labels.focus, tint = fx.neon2)
+            }
         }
     }
 }
 
 @Composable
 private fun CompletionCard(labels: Labels) {
-    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.tertiaryContainer) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
-        ) {
-            Icon(Icons.Rounded.Verified, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
-            Spacer(Modifier.width(12.dp))
-            Text(labels.allDone, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onTertiaryContainer)
+    val fx = Fx.colors
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .glass(RoundedCornerShape(24.dp), strong = true, tint = fx.gold)
+            .padding(20.dp),
+    ) {
+        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Verified, contentDescription = null, tint = fx.gold)
         }
+        Spacer(Modifier.width(12.dp))
+        Text(labels.allDone, style = MaterialTheme.typography.titleMedium)
     }
 }
 
-private fun shareTextFor(dhikr: Dhikr, chapterTitle: String): String = buildString {
+internal fun shareTextFor(dhikr: Dhikr, chapterTitle: String): String = buildString {
     if (dhikr.arabic.isNotBlank()) appendLine(dhikr.arabic)
     if (dhikr.translation.isNotBlank() && dhikr.translation != dhikr.arabic) {
         appendLine()
@@ -349,7 +353,7 @@ private fun shareTextFor(dhikr: Dhikr, chapterTitle: String): String = buildStri
     if (chapterTitle.isNotBlank()) append(" · $chapterTitle")
 }.trim()
 
-private fun shareText(context: Context, text: String) {
+internal fun shareText(context: Context, text: String) {
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, text)

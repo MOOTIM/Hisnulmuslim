@@ -20,7 +20,20 @@ jobs:
       - name: Build debug and release APKs
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug assembleRelease --stacktrace
+          set -o pipefail
+          ./gradlew assembleDebug assembleRelease --stacktrace --console=plain 2>&1 | tee build.log
+
+      # Puts the actual compiler errors into the run's annotations, so a failure is readable
+      # at a glance (and over the API) without downloading the full log.
+      - name: Summarise errors
+        if: failure()
+        run: |
+          {
+            grep -E '^e: ' build.log | head -30
+            grep -A8 'What went wrong' build.log | head -14
+          } > errors.txt || true
+          msg=$(sed 's/%/%25/g' errors.txt | awk '{printf "%s%%0A", $0}')
+          echo "::error title=Build failed::${msg}"
 
       - uses: actions/upload-artifact@v4
         with:

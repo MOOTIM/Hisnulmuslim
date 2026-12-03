@@ -10,6 +10,7 @@ data class UserSettings(
     val favorites: Set<Int> = emptySet(),
     val arabicScale: Float = 1f,
     val showTranslation: Boolean = true,
+    val themeMode: ThemeMode = ThemeMode.DARK,
 )
 
 /** Small SharedPreferences-backed settings store exposed as a StateFlow. */
@@ -27,6 +28,7 @@ class Prefs(context: Context) {
             .putStringSet(KEY_FAVS, next.favorites.map { it.toString() }.toSet())
             .putFloat(KEY_SCALE, next.arabicScale)
             .putBoolean(KEY_TRANSLATION, next.showTranslation)
+            .putString(KEY_THEME, next.themeMode.name)
             .apply()
     }
 
@@ -35,6 +37,7 @@ class Prefs(context: Context) {
         favorites = sp.getStringSet(KEY_FAVS, emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }.toSet(),
         arabicScale = sp.getFloat(KEY_SCALE, 1f),
         showTranslation = sp.getBoolean(KEY_TRANSLATION, true),
+        themeMode = ThemeMode.entries.firstOrNull { it.name == sp.getString(KEY_THEME, null) } ?: ThemeMode.DARK,
     )
 
     private companion object {
@@ -42,5 +45,6 @@ class Prefs(context: Context) {
         const val KEY_FAVS = "favorites"
         const val KEY_SCALE = "arabic_scale"
         const val KEY_TRANSLATION = "show_translation"
+        const val KEY_THEME = "theme_mode"
     }
 }
