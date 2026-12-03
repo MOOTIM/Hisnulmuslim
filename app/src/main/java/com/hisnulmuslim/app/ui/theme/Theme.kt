@@ -1,5 +1,6 @@
 package com.hisnulmuslim.app.ui.theme
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -41,7 +42,7 @@ private val DarkFx = FxColors(
     glowA = Color(0xFF00E5C3).copy(alpha = 0.20f),
     glowB = Color(0xFF5B6CFF).copy(alpha = 0.22f),
     glowC = Color(0xFFFFC857).copy(alpha = 0.08f),
-    glass = Color(0xFF101A27).copy(alpha = 0.72f),
+    glass = Color(0xFF101A27).copy(alpha = 0.82f),
     glassStrong = Color(0xFF17263A).copy(alpha = 0.88f),
     borderStart = Color(0xFF5AD7FF).copy(alpha = 0.42f),
     borderEnd = Color(0xFF3DF2B6).copy(alpha = 0.06f),
@@ -156,11 +157,12 @@ fun arabicTextStyle(scale: Float) = TextStyle(
 
 @Composable
 fun HisnTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
+    val scheme = if (darkTheme) Dark else Light
     CompositionLocalProvider(LocalFx provides if (darkTheme) DarkFx else LightFx) {
-        MaterialTheme(
-            colorScheme = if (darkTheme) Dark else Light,
-            typography = AppTypography,
-            content = content,
-        )
+        MaterialTheme(colorScheme = scheme, typography = AppTypography) {
+            // Our glass cards are not Material surfaces, so nothing sets a content colour for them
+            // and un-coloured text would default to black. Make the theme's text colour the default.
+            CompositionLocalProvider(LocalContentColor provides scheme.onBackground, content = content)
+        }
     }
 }
