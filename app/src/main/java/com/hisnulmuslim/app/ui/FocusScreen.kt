@@ -107,13 +107,13 @@ fun FocusScreen(vm: AppViewModel, chapterId: Int, startIndex: Int, onClose: () -
         val flags = items.map { (counts[it.id] ?: 0) >= it.repeat }
 
         val config = LocalConfiguration.current
-        val dialSize = minOf(minOf((config.screenWidthDp - 72).dp, (config.screenHeightDp * 0.36f).dp), 320.dp)
+        val dialSize = minOf(minOf((config.screenWidthDp - 24).dp, (config.screenHeightDp * 0.46f).dp), 420.dp)
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {

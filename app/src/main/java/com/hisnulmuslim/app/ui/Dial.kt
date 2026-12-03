@@ -288,13 +288,13 @@ fun DialCounter(
                     "$count",
                     fontFamily = Mono,
                     fontWeight = FontWeight.Bold,
-                    fontSize = if (large) 60.sp else 22.sp,
+                    fontSize = if (large) 80.sp else 22.sp,
                     color = cs.onSurface,
                 )
                 Text(
                     "/ $safeTotal",
                     fontFamily = Mono,
-                    fontSize = if (large) 16.sp else 10.sp,
+                    fontSize = if (large) 22.sp else 10.sp,
                     color = cs.onSurfaceVariant,
                 )
             }

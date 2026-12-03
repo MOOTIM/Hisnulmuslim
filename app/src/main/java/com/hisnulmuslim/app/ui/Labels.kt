@@ -41,7 +41,7 @@ class Labels(lang: ContentLanguage) {
     val copied = t("Copied", "تم النسخ")
     val reset = t("Reset", "إعادة")
     val session = t("SESSION", "الجلسة")
-    val tapHint = t("Tap the dial to count. Expand for focus mode.", "اضغط على القرص للعدّ، ووسّع لوضع التركيز.")
+    val tapHint = t("Tap a dhikr to open it on its own page. Tap its small dial to count here.", "اضغط على الذكر لفتحه في صفحة خاصة، وعلى القرص الصغير للعدّ هنا.")
     val focusHint = t("Tap or rotate the dial", "اضغط أو أدِر القرص")
     val focus = t("Focus mode", "وضع التركيز")
     val close = t("Close", "إغلاق")
