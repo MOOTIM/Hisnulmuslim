@@ -85,7 +85,7 @@ fun SettingsSheet(
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .glass(RoundedCornerShape(20.dp))
+                        .card(RoundedCornerShape(20.dp), elevated = false)
                         .padding(16.dp),
                 )
                 Slider(

@@ -4,35 +4,39 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hisnulmuslim.app.ui.theme.Fx
 
 private fun Color.clear() = copy(alpha = 0f)
 
 /**
- * Deep-space gradient with three soft glows and a faint eight-pointed-star lattice.
- * Everything is built once per size in drawWithCache, and it sits behind the navigation host,
+ * Living mesh gradient: three large soft colour fields over a pale base.
+ * Built once per size in drawWithCache and placed behind the navigation host,
  * so scrolling and screen changes never redraw it.
  */
 @Composable
-fun AuroraBackground(modifier: Modifier = Modifier) {
+fun MeshBackground(modifier: Modifier = Modifier) {
     val fx = Fx.colors
     Box(
         modifier
@@ -40,98 +44,115 @@ fun AuroraBackground(modifier: Modifier = Modifier) {
             .drawWithCache {
                 val w = size.width
                 val h = size.height
-                val base = Brush.verticalGradient(listOf(fx.bgTop, fx.bgBottom))
-                val glowA = Brush.radialGradient(
-                    listOf(fx.glowA, fx.glowA.clear()), center = Offset(w * 0.08f, h * 0.02f), radius = w * 0.95f,
+                val strength = if (fx.isDark) 0.55f else 1f
+                fun glow(c: Color, x: Float, y: Float, r: Float) = Brush.radialGradient(
+                    listOf(c.copy(alpha = strength), c.copy(alpha = strength * 0.35f), c.clear()),
+                    center = Offset(w * x, h * y),
+                    radius = w * r,
                 )
-                val glowB = Brush.radialGradient(
-                    listOf(fx.glowB, fx.glowB.clear()), center = Offset(w * 0.98f, h * 0.55f), radius = w * 0.85f,
-                )
-                val glowC = Brush.radialGradient(
-                    listOf(fx.glowC, fx.glowC.clear()), center = Offset(w * 0.1f, h * 0.99f), radius = w * 0.8f,
-                )
-                val lattice = starLattice(w, h, cell = 56.dp.toPx())
-                val hairline = Stroke(width = 1.dp.toPx())
+                val mint = glow(fx.glowMint, 0.12f, 0.08f, 0.95f)
+                val violet = glow(fx.glowViolet, 0.98f, 0.32f, 0.85f)
+                val amber = glow(fx.glowAmber, 0.25f, 0.98f, 0.95f)
                 onDrawBehind {
-                    drawRect(base)
-                    drawRect(glowA)
-                    drawRect(glowB)
-                    drawRect(glowC)
-                    drawPath(lattice, fx.pattern, style = hairline)
+                    drawRect(fx.base)
+                    drawRect(mint)
+                    drawRect(violet)
+                    drawRect(amber)
                 }
             },
     )
 }
 
-/** Octagram (two overlapping squares) per cell, with a small diamond between neighbours. */
-private fun starLattice(w: Float, h: Float, cell: Float): Path {
-    val path = Path()
-    val a = cell * 0.26f
-    val d = a * 1.4142135f
-    val s = cell * 0.07f
-    var cy = cell / 2f
-    while (cy < h + cell) {
-        var cx = cell / 2f
-        while (cx < w + cell) {
-            path.moveTo(cx - a, cy - a)
-            path.lineTo(cx + a, cy - a)
-            path.lineTo(cx + a, cy + a)
-            path.lineTo(cx - a, cy + a)
-            path.close()
-
-            path.moveTo(cx, cy - d)
-            path.lineTo(cx + d, cy)
-            path.lineTo(cx, cy + d)
-            path.lineTo(cx - d, cy)
-            path.close()
-
-            val mx = cx + cell / 2f
-            val my = cy + cell / 2f
-            path.moveTo(mx, my - s)
-            path.lineTo(mx + s, my)
-            path.lineTo(mx, my + s)
-            path.lineTo(mx - s, my)
-            path.close()
-            cx += cell
-        }
-        cy += cell
-    }
-    return path
+/** Solid reading surface. All Arabic and translation text lives on one of these. */
+@Composable
+fun Modifier.card(shape: Shape = RoundedCornerShape(30.dp), elevated: Boolean = true): Modifier {
+    val fx = Fx.colors
+    return this
+        .then(
+            if (elevated) {
+                Modifier.shadow(
+                    elevation = 18.dp,
+                    shape = shape,
+                    ambientColor = fx.shadow.copy(alpha = 0.10f),
+                    spotColor = fx.shadow.copy(alpha = 0.16f),
+                )
+            } else {
+                Modifier
+            },
+        )
+        .clip(shape)
+        .background(fx.card, shape)
 }
 
 /**
- * Frosted-glass surface: translucent fill plus a thin gradient edge light.
- * (Real blur is skipped on purpose - it's costly on mid-range phones and unsupported before Android 12.)
+ * Liquid-glass control surface: translucent fill, a bright rim that fades downward and a
+ * top highlight. Used for floating controls only. No real-time blur on purpose: behind these
+ * controls there is mostly a smooth gradient, and skipping blur keeps scrolling fast on any phone.
  */
 @Composable
-fun Modifier.glass(
-    shape: Shape = RoundedCornerShape(24.dp),
-    strong: Boolean = false,
-    tint: Color? = null,
-): Modifier {
+fun Modifier.liquidGlass(shape: Shape = CircleShape, elevated: Boolean = true): Modifier {
     val fx = Fx.colors
-    val fill = if (strong) fx.glassStrong else fx.glass
-    val edge = remember(tint, fx) {
-        Brush.linearGradient(
-            listOf(
-                tint?.copy(alpha = 0.80f) ?: fx.borderStart,
-                tint?.copy(alpha = 0.10f) ?: fx.borderEnd,
-            ),
-        )
-    }
+    val rim = Brush.verticalGradient(listOf(fx.glassEdge, fx.glassEdge.copy(alpha = fx.glassEdge.alpha * 0.35f)))
+    val sheen = Brush.verticalGradient(
+        0f to fx.glassHighlight.copy(alpha = if (fx.isDark) 0.10f else 0.45f),
+        0.5f to fx.glassHighlight.copy(alpha = 0f),
+    )
     return this
+        .then(
+            if (elevated) {
+                Modifier.shadow(
+                    elevation = 14.dp,
+                    shape = shape,
+                    ambientColor = fx.shadow.copy(alpha = 0.10f),
+                    spotColor = fx.shadow.copy(alpha = 0.18f),
+                )
+            } else {
+                Modifier
+            },
+        )
         .clip(shape)
-        .background(fill, shape)
-        .border(1.dp, edge, shape)
+        .background(fx.glassFill, shape)
+        .background(sheen, shape)
+        .border(1.dp, rim, shape)
 }
 
 @Composable
-fun GlassIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun GlassIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 48.dp,
+    content: @Composable BoxScope.() -> Unit,
+) {
     Box(
         modifier
-            .size(44.dp)
-            .glass(CircleShape, strong = true)
+            .size(size)
+            .liquidGlass(CircleShape)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { content() }
+        content = content,
+    )
+}
+
+/** The one strong call to action per screen: a mint-to-violet pill. */
+@Composable
+fun GradientButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = 58.dp,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val fx = Fx.colors
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier
+            .height(height)
+            .shadow(16.dp, shape, ambientColor = fx.accent2.copy(alpha = 0.3f), spotColor = fx.accent2.copy(alpha = 0.4f))
+            .clip(shape)
+            .background(Brush.horizontalGradient(listOf(fx.accent, fx.accent2)))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 22.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+        content = content,
+    )
 }

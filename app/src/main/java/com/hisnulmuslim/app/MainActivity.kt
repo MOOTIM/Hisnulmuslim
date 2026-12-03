@@ -31,9 +31,9 @@ import androidx.navigation.navArgument
 import com.hisnulmuslim.app.data.ContentLanguage
 import com.hisnulmuslim.app.data.ThemeMode
 import com.hisnulmuslim.app.ui.AppViewModel
-import com.hisnulmuslim.app.ui.AuroraBackground
+import com.hisnulmuslim.app.ui.MeshBackground
 import com.hisnulmuslim.app.ui.ChapterScreen
-import com.hisnulmuslim.app.ui.FocusScreen
+import com.hisnulmuslim.app.ui.DhikrScreen
 import com.hisnulmuslim.app.ui.HomeScreen
 import com.hisnulmuslim.app.ui.theme.HisnTheme
 
@@ -69,7 +69,7 @@ private fun HisnRoot(vm: AppViewModel = viewModel()) {
 
     HisnTheme(darkTheme = dark) {
         Box(Modifier.fillMaxSize()) {
-            AuroraBackground()
+            MeshBackground()
             HisnApp(vm)
         }
     }
@@ -107,7 +107,7 @@ private fun HisnApp(vm: AppViewModel) {
                     vm = vm,
                     chapterId = id,
                     onBack = { nav.popBackStack() },
-                    onFocus = { index -> nav.navigate("focus/$id/$index") { launchSingleTop = true } },
+                    onOpenDhikr = { index -> nav.navigate("focus/$id/$index") { launchSingleTop = true } },
                 )
             }
             composable(
@@ -117,7 +117,7 @@ private fun HisnApp(vm: AppViewModel) {
                     navArgument("index") { type = NavType.IntType },
                 ),
             ) { entry ->
-                FocusScreen(
+                DhikrScreen(
                     vm = vm,
                     chapterId = entry.arguments?.getInt("id") ?: 1,
                     startIndex = entry.arguments?.getInt("index") ?: 0,

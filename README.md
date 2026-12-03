@@ -2,21 +2,24 @@
 
 An Android app for **Hisn al-Muslim (حصن المسلم, Fortress of the Muslim)**, built with Kotlin, Jetpack Compose and Material 3, using the public JSON API at hisnmuslim.com.
 
-## Design
+## Design: "Liquid"
 
-A dark-first, "instrument panel" look: an aurora gradient over a faint eight-pointed-star lattice, frosted-glass cards with gradient edge light, neon mint / cyan / gold accents and monospace read-outs. A light theme and an automatic mode are available in Settings.
+A light, living look in the spirit of 2026's Liquid Glass and Material 3 Expressive:
 
-### The dial
+- a soft mint / violet / amber mesh gradient behind everything (a deep-navy version in dark mode)
+- **solid cards for all reading text**, so Arabic and translations stay crisp and high-contrast
+- **liquid-glass controls only** (back, play, settings, the floating tab bar): translucent fill, bright rim, top sheen
+- one mint-to-violet gradient call to action per screen, placed low in thumb reach
 
-Every dhikr has a custom rotary counter, drawn on a Compose `Canvas` (`ui/Dial.kt`):
+### The orb dial
 
-- an outer ring of ticks that light up one by one, with longer ticks every 3rd / 5th / 10th
-- a glowing sweep arc with a bright knob riding its tip
-- a glass centre showing the count, which becomes a gold check when the dhikr is complete
-- an expanding pulse ring, a small press animation and haptic feedback on every count
-- **tap** to count; in **Focus mode** you can also **spin the dial clockwise** to count
+Each dhikr opens on its own page with a large glass orb counter (`ui/Dial.kt`, drawn on a Canvas):
 
-**Focus mode** (the expand icon on a card) shows one dhikr at a time with a large dial, moves on automatically when you finish, and keeps the screen awake.
+- a glowing mint-to-violet progress ring with a soft halo, turning gold when complete
+- a glass orb with a specular highlight and violet underglow
+- a springy press, a ripple ring and haptic feedback on every count
+- **tap** the orb, or **turn it clockwise**, to count
+- **swipe** left/right between dhikr; when one is complete the page moves on by itself, and the screen stays awake
 
 ## Features
 

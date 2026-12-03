@@ -141,6 +141,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Already-loaded chapter content, or null. Never touches disk or network. */
+    fun peekChapter(id: Int): ChapterContent? = repo.peekChapter(settings.value.language, id)
+
     fun count(dhikr: Dhikr): CountResult {
         val current = _counts.value[dhikr.id] ?: 0
         if (current >= dhikr.repeat) return CountResult.NONE

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Launcher icon background and the dark window/splash colour (avoids a white flash on cold start). -->
-    <color name="brand">#07141C</color>
-    <color name="window_bg">#060A0F</color>
+    <!-- Launcher icon background, and the window/splash colour (matches the app's base so there is no flash on start). -->
+    <color name="brand">#0B8A73</color>
+    <color name="window_bg">#DCEBEA</color>
 </resources>
