@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The API serves its audio files over plain http, so cleartext is allowed for this one domain only. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">hisnmuslim.com</domain>
+    </domain-config>
+</network-security-config>

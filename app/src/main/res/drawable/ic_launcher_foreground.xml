@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A small fortress with a crescent: "Fortress of the Muslim". Kept inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Crescent -->
+    <path
+        android:fillColor="#F2C76B"
+        android:pathData="M57,20 A7,7 0 1,0 57,34 A5.4,5.4 0 1,1 57,20 Z" />
+    <!-- Left tower -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M28,80 V42 H31.5 V45.5 H36.5 V42 H40 V80 Z" />
+    <!-- Right tower -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M68,80 V42 H71.5 V45.5 H76.5 V42 H80 V80 Z" />
+    <!-- Keep with battlements and an arched gate cut out (even-odd) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M40,80 V54 H46 V38 H49.5 V41.5 H52.25 V38 H55.75 V41.5 H58.5 V38 H62 V54 H68 V80 Z M49.5,80 V71 A4.5,4.5 0 0,1 58.5,71 V80 Z" />
+</vector>
