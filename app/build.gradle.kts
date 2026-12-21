@@ -35,8 +35,8 @@ android {
         applicationId = "com.hisnulmuslim.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "2.1.0"
+        versionCode = 4
+        versionName = "2.2.0"
     }
 
     signingConfigs {
@@ -94,4 +94,7 @@ dependencies {
     // Lets the release APK use the precompiled (baseline) profiles that Compose and AndroidX ship,
     // so the first launch and first scroll run compiled code instead of being interpreted.
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
+
+    // Prayer times and Qibla, calculated on the device (MIT licence, no transitive dependencies).
+    implementation("com.batoulapps.adhan:adhan:1.2.1")
 }

@@ -84,12 +84,10 @@ private const val WAKING_UP_ID = 1
 
 private enum class HomeTab { TODAY, FAVORITES }
 
-/** Fixed item positions in the list, used to scroll the nav buttons to the right place. */
-private const val SEARCH_ITEM_INDEX = 3
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(vm: AppViewModel, onOpenChapter: (Int) -> Unit) {
+fun HomeScreen(vm: AppViewModel, tools: ToolsViewModel, onOpenPrayer: () -> Unit, onOpenChapter: (Int) -> Unit) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val chapters by vm.chapters.collectAsStateWithLifecycle()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
@@ -150,6 +148,9 @@ fun HomeScreen(vm: AppViewModel, onOpenChapter: (Int) -> Unit) {
                                 onSettings = { showSettings = true },
                             )
                         }
+                        item(key = "today", contentType = "today") {
+                            if (!onlyFavorites && q.isEmpty()) TodayCard(tools, labels, onOpenPrayer)
+                        }
                         item(key = "upnext", contentType = "upnext") {
                             if (suggested != null && !onlyFavorites && q.isEmpty()) {
                                 UpNextCard(
@@ -168,12 +169,13 @@ fun HomeScreen(vm: AppViewModel, onOpenChapter: (Int) -> Unit) {
                         }
                         item(key = "search", contentType = "search") {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(
-                                    if (onlyFavorites) labels.favorites else labels.all,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = fx.muted,
-                                    modifier = Modifier.padding(start = 8.dp, top = 14.dp),
-                                )
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.padding(top = 14.dp),
+                                ) {
+                                    FilterPill(labels.all, Icons.AutoMirrored.Rounded.FormatListBulleted, !onlyFavorites) { tab = HomeTab.TODAY }
+                                    FilterPill(labels.favorites, Icons.Rounded.Favorite, onlyFavorites) { tab = HomeTab.FAVORITES }
+                                }
                                 SearchField(query, labels, searchFocus) { query = it }
                             }
                         }
@@ -202,33 +204,6 @@ fun HomeScreen(vm: AppViewModel, onOpenChapter: (Int) -> Unit) {
             }
         }
 
-        GlassNav(
-            tab = tab,
-            labels = labels,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(bottom = 16.dp),
-            onToday = {
-                tab = HomeTab.TODAY
-                query = ""
-                scope.launch { listState.animateScrollToItem(0) }
-            },
-            onChapters = {
-                tab = HomeTab.TODAY
-                scope.launch { listState.animateScrollToItem(SEARCH_ITEM_INDEX) }
-            },
-            onFavorites = {
-                tab = HomeTab.FAVORITES
-                scope.launch { listState.animateScrollToItem(SEARCH_ITEM_INDEX) }
-            },
-            onSearch = {
-                scope.launch {
-                    listState.animateScrollToItem(SEARCH_ITEM_INDEX)
-                    runCatching { searchFocus.requestFocus() }
-                }
-            },
-        )
     }
 
     if (showSettings) {
@@ -435,55 +410,22 @@ private fun ChapterRow(
     }
 }
 
-/** Floating liquid-glass tab bar. The active item expands into a labelled pill. */
+/** All / Favorites filter chip above the chapter list. */
 @Composable
-private fun GlassNav(
-    tab: HomeTab,
-    labels: Labels,
-    modifier: Modifier = Modifier,
-    onToday: () -> Unit,
-    onChapters: () -> Unit,
-    onFavorites: () -> Unit,
-    onSearch: () -> Unit,
-) {
-    Row(
-        modifier = modifier
-            .height(64.dp)
-            .liquidGlass(RoundedCornerShape(32.dp))
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        NavItem(Icons.Rounded.Home, labels.today, selected = tab == HomeTab.TODAY, onClick = onToday)
-        NavItem(Icons.AutoMirrored.Rounded.FormatListBulleted, labels.chapters, selected = false, onClick = onChapters)
-        NavItem(Icons.Rounded.Favorite, labels.favorites, selected = tab == HomeTab.FAVORITES, onClick = onFavorites)
-        NavItem(Icons.Rounded.Search, labels.search, selected = false, onClick = onSearch)
-    }
-}
-
-@Composable
-private fun NavItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+private fun FilterPill(text: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
     val fx = Fx.colors
-    val shape = RoundedCornerShape(24.dp)
+    val shape = CircleShape
     Row(
         modifier = Modifier
-            .height(48.dp)
+            .height(40.dp)
             .clip(shape)
-            .then(
-                if (selected) {
-                    Modifier.background(if (fx.isDark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.92f), shape)
-                } else {
-                    Modifier
-                },
-            )
+            .then(if (selected) Modifier.background(fx.accent, shape) else Modifier.card(shape, elevated = false))
             .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = if (selected) 16.dp else 12.dp),
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(icon, contentDescription = if (selected) null else label, tint = if (selected) fx.accent else fx.ink, modifier = Modifier.size(22.dp))
-        if (selected) {
-            Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = fx.accent, maxLines = 1)
-        }
+        Icon(icon, contentDescription = null, tint = if (selected) fx.onAccent else fx.muted, modifier = Modifier.size(16.dp))
+        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = if (selected) fx.onAccent else fx.ink)
     }
 }
