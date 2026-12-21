@@ -61,11 +61,12 @@ Then run `./gradlew bundleRelease`. The bundle is at `app/build/outputs/bundle/r
 1. Create the app in Play Console. Choose **App**, **Free**, and your default language.
 2. Keep **Play App Signing** on (the default). Google holds the final signing key, and your key above is only the upload key.
 3. **Privacy policy:** use the public link to `PRIVACY.md`, after you replace `[YOUR CONTACT EMAIL]` in it.
-4. **Data safety:** the app collects no data and shares no data. It uses network traffic to download content.
-5. **Content rating:** complete the questionnaire (reference app, no violence, no user interaction).
-6. **Target audience:** choose the age groups. The app is suitable for all ages.
-7. **Store listing:** the text is in `store/listing/`. You also need a 512 × 512 icon, a 1024 × 500 feature graphic and at least 2 phone screenshots.
-8. **New personal accounts:** run a **closed test** with at least 12 testers who stay opted in for 14 days in a row, then apply for production access.
+4. **Data safety:** answer that the app **does not collect or share user data**. Location is processed only on the device, which Google's Data safety definitions do not count as "collected" (data has to leave the device to count). Because nothing is collected, the follow-up questions (encryption, deletion requests) do not apply.
+5. **Permissions declarations:** if Play Console asks about the exact-alarm permission, explain that the app's core reminders fire at each prayer time, which must be on the minute. Reminders still work, a few minutes less precisely, if the user does not allow it.
+6. **Content rating:** complete the questionnaire (reference app, no violence, no user interaction).
+7. **Target audience:** choose the age groups. The app is suitable for all ages.
+8. **Store listing:** the text is in `store/listing/`. You also need a 512 × 512 icon, a 1024 × 500 feature graphic and at least 2 phone screenshots.
+9. **New personal accounts:** run a **closed test** with at least 12 testers who stay opted in for 14 days in a row, then apply for production access.
 
 ## 4. Each new version
 

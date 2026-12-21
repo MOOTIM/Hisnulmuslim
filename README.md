@@ -21,6 +21,15 @@ Each dhikr opens on its own page with a large glass orb counter (`ui/Dial.kt`, d
 - **tap** the orb, or **turn it clockwise**, to count
 - **swipe** left/right between dhikr; when one is complete the page moves on by itself, and the screen stays awake
 
+## Prayer, Qibla, reminders and tasbih
+
+- **Prayer times** are calculated on the phone with the [Adhan](https://github.com/batoulapps/adhan-java) library: no server, works offline. The method is chosen automatically by country (Umm al-Qura in Saudi Arabia, Egyptian, Karachi, ISNA, and so on) and can be changed, with a Hanafi Asr option. The next prayer has a live countdown.
+- **Location** comes from the phone's approximate location (no Google Play services needed), or from a built-in list of 70+ cities with search. A GPS fix is named after the nearest built-in city, so coordinates never leave the device.
+- **Qibla compass** uses the rotation-vector sensor, corrected to true north. It vibrates and turns gold when you face the Qibla, and shows the bearing and distance to Makkah.
+- **Hijri date** from Android's Umm al-Qura calendar, with a ±1 day adjustment for local moon sighting. It appears on Home with the next prayer.
+- **Reminders:** a notification at each chosen prayer time, plus morning (after Fajr) and evening (after Asr) adhkar reminders that open that chapter. The app keeps one alarm set at a time and re-arms it after a reboot or a clock or time-zone change. Alarms are exact when the user allows it, otherwise within about 3 minutes.
+- **Tasbih:** a free counter with seven common phrases, targets of 33, 99, 100 or 1000, and saved daily and all-time totals.
+
 ## Features
 
 - All 132 chapters, search, favorites, and quick cards for Morning & Evening and Before Sleep (the card matching the time of day is marked NOW)
@@ -80,6 +89,8 @@ app/src/main/java/com/hisnulmuslim/app/
 │   ├── Prefs.kt             language, theme, favorites, text size, translation toggle
 │   ├── AudioController.kt   MediaPlayer wrapper
 │   └── Models.kt
+├── prayer/                PrayerEngine (Adhan), settings, cities, location, Hijri, tasbih store
+├── reminders/             alarm scheduling, notifications, reboot/time-change receivers
 └── ui/
     ├── AppViewModel.kt
     ├── Dial.kt              the custom rotary counter
